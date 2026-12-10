@@ -45,6 +45,7 @@ import { TIER, XBOX, QUALITY_CHOOSABLE, qualityChoice, setQualityChoice } from '
 import { FILLS, fillWindow, stageSize, RENDER_SCALE } from './stage.js';
 import { GolfPlay } from './golf-play.js';
 import { FishingPlay } from './fishing-play.js';
+import { RideShare } from './ride-share.js';
 import { GamepadControls } from './gamepad-controls.js';
 import { createSecondPlayer, createSplitView } from './split-screen.js';
 import { CameraSystem, CAMERA_PRESETS } from './cameras.js';
@@ -1240,6 +1241,8 @@ async function initApp() {
   // fishing at the town's fishing spots: from one on foot, Fish (fishing-play.js)
   const fishing = new FishingPlay({ scene, cm: controllerManager, cameraSystem, notice: (t, secs) => showNotice(t, secs), splash: waterSplash,
     soundOn: () => audioSystem.enabled, onChange: () => { getInWords = getInNow(); renderControlHints(controllerManager.activeMode); touchControls.setGetOutWords(getInWords || 'Get in'); } });
+  // driving for A2 Rides (ride-share.js): made once the map is, below; U in a car goes online
+  let rideShare = null;
   // the fishing spots on the maps, each a blue fish sign, and found by the map's search (city-map.js); one gone to from
   // the map stands you on it on foot, facing the water (toFishingSpot)
   for (const s of fishing.spotsHere()) {
@@ -1335,6 +1338,7 @@ async function initApp() {
   cameraSystem.onJumpStats = ({ air, distanceFt, heightFt }) => {
     showNotice(`${air.toFixed(1)} s airtime · ${Math.round(distanceFt)} ft · ${Math.round(heightFt)} ft high`, 3.5);
     trafficSystem.offence?.('airtime', `${air.toFixed(1)} s in the air`);
+    rideShare?.onJump(air);
   };
   // something beside the road knocked down by the player's car, on their record too
   controllerManager.onFelled = (kind) => trafficSystem.offence?.('fixture', kind);
@@ -1346,6 +1350,7 @@ async function initApp() {
     audioSystem.cue('thud', _thudAt, Math.min(1, 0.4 + speed / 20));
     rumble(who, Math.min(1, 0.3 + speed / 25), Math.min(1, 0.2 + speed / 30), 0.25);
     log(`Knocked someone down at ${speed.toFixed(1)} m/s`);
+    if (!who) rideShare?.onPedestrian();
   });
   // the player hit by a car, on foot or on the bike
   // a cyclist on the Border to Border Trail ringing to pass (traffic.js, b2b-riders.js)
@@ -1558,6 +1563,7 @@ async function initApp() {
   touchControls.onTow = () => { if (!mapSystem.isFullMapOpen && detachBoat()) towHold.done = true; };
   touchControls.onTowHold = (on) => { towHold.touch = on; };
   touchControls.onSiren = () => { if (!mapSystem.isFullMapOpen) toggleSiren(); };
+  touchControls.onRides = () => { if (!mapSystem.isFullMapOpen) rideShare?.press(); };
 
   // the frame rate, between the name and the GitHub link (made here too, for a page opened before it was in index.html)
   if (!document.getElementById('hud-fps')) {
@@ -1590,6 +1596,8 @@ async function initApp() {
     onCloseMap: () => mapSystem.toggleFullMap(false),
     onMapInput: (input, dt) => mapSystem.gamepad(input, dt),
     onRadio: (dir) => carRadio.tune(dir),
+    // the pad's down in a car: A2 Rides (ride-share.js)
+    onRides: () => { if (!mapSystem.isFullMapOpen) rideShare?.press(); },
     // B, as B on the keyboard (not over the map): the horn, or the bicycle's bell
     onHorn: () => { if (!mapSystem.isFullMapOpen) audioSystem.honk(controllerManager.getActiveEntity()); },
     // the pad's up, as L: a cruiser's or the ambulance's lights and siren
@@ -1632,7 +1640,7 @@ async function initApp() {
       { keys: ['KeyA', 'KeyD'], pad: [STICK.LEFT], does: 'Steer' }, { keys: ['Space'], pad: [BUTTON.A], does: 'Handbrake' },
       { keys: ['KeyG'], pad: [BUTTON.UP], does: 'Launch boat', boat: true },
       { keys: ['KeyB'], pad: [BUTTON.B], does: 'Horn' }, { keys: ['KeyL'], pad: [BUTTON.UP], does: 'Siren', siren: true },
-      { keys: ['KeyR'], pad: [BUTTON.RIGHT], does: 'Radio' }, { pad: [STICK.RIGHT], does: 'Orbit' },
+      { keys: ['KeyR'], pad: [BUTTON.RIGHT], does: 'Radio' }, { keys: ['KeyU'], pad: [BUTTON.DOWN], does: 'Rides' }, { pad: [STICK.RIGHT], does: 'Orbit' },
       { keys: ['KeyX'], pad: [BUTTON.LSTICK], does: 'Look back' }],
     cyclist: [{ keys: ['KeyW', 'KeyS'], pad: [TRIGGER.RT, TRIGGER.LT], does: 'Pedal' },
       { keys: ['KeyA', 'KeyD'], pad: [STICK.LEFT], does: 'Steer' }, { keys: ['Space'], pad: [BUTTON.A], does: 'Brake' },
@@ -1895,6 +1903,7 @@ async function initApp() {
     // with it)
     if (golf.active) golf.quit();
     if (fishing.active) fishing.quit();
+    if (rideShare?.online) rideShare.goOffline(null);
     p.fallen = null;
     // (and the computer judged afresh: see watchWork)
     save('slowWork', null);
@@ -2936,6 +2945,8 @@ async function initApp() {
     },
     onTeleport: (x, z) => toFishingSpot(x, z) || teleportTo(x, z)
   });
+  rideShare = new RideShare({ scene, cm: controllerManager, cameraSystem, mapSystem, trafficSystem,
+    notice: (t, secs) => showNotice(t, secs), soundOn: () => audioSystem.enabled });
   // the road work on the maps: the middle of each closed block
   // bike racks and bus stops, as small dots once zoomed in (city-map.js drawSpots)
   mapSystem.workSites = (roadWork?.closures || []).map((e) => ({ x: e.sx + e.dx * e.len / 2, z: e.sz + e.dz * e.len / 2 }));
@@ -3043,6 +3054,9 @@ async function initApp() {
         break;
       case 'KeyL':
         toggleSiren();
+        break;
+      case 'KeyU':
+        rideShare?.press(e.shiftKey);
         break;
     }
   });
@@ -3508,6 +3522,7 @@ async function initApp() {
     gamepadControls.update(dt);
     golf.update(dt);
     fishing.update(dt);
+    rideShare?.update(dt);
     // the playground swings: those ridden or still swinging, and the empty ones near a player swaying in the wind
     if (controllerManager.swings) {
       swingFoci[0] = controllerManager.entities.person.position;
@@ -4026,7 +4041,7 @@ async function initApp() {
     // What this run made that no part keeps goes with it: the map and the camera system are made afresh by the next.
     // (the sound too: the next run makes its own, and this one's left playing would layer under it, frozen, a voice
     // more each run, until the browser runs out and the sound cuts out)
-    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
+    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); rideShare?.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
       cameraSystem.release(); mapSystem.release(); renderPipeline.dispose(); colorGrade.dispose(); ssrPass?.dispose(); aoPass?.dispose(); scenePass.dispose(); } });
   container.appendChild(renderer.domElement);
 }

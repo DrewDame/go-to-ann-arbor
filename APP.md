@@ -177,6 +177,21 @@ the city's inventory, traffic and people; Michigan Stadium ("the Big House") mod
 - The guide to the controls and the keys on the HUD's buttons show what the player is holding (`input()`, `label()`
   and `glyph()` from lamp-game.js, in `controlHints`, `renderControlHints` and `relabelKeys` in main.js).
 - The game remembers where the player was between launches (`save('player')`, version 2 since the move from New York).
+- **A2 Rides** (ride-share.js, a class main.js makes one of; the panel is `.ride-panel` in style.css): drive for a
+  ride-hailing app of the town's own (no real company's name or look). In any car, the police cruiser and the ambulance
+  included, U (the pad's d-pad down, a touch Rides button shown only in a car) goes online; a request is offered a few
+  seconds later from a curb spot 160-520 m off on a named street (GEO.roadGraph links, not freeways or ramps, a spot
+  every 60 m) to one of the town's LANDMARKS 0.7-3.2 km on, with its fare from the GPS route's length (city-map.js
+  `findRoute`): the same press within 12 s accepts it, else it's declined. Accepted: a maize column of light at the
+  pickup and the map's `waypoint` route there; stopped within 16 m for 1.2 s they board, and it's a blue column and the
+  route to the drop-off, with a clock (the trip at the passenger's pace + 20 s). Four kinds of passenger (`KINDS`:
+  chill, late, nervous, thrill) take crashes (controllers.js `_hitAt`/`_hitS` from `feelHit`), a car jump (main.js
+  `onJumpStats`), a person knocked down, police stars, speeding 12 mph over the limit, the siren and lateness each their
+  own way, in their mood, and say so in the notice bar; in a cruiser or the ambulance they remark on it first. Stopped
+  at the drop-off they pay $2.50 + $1.90 a mile, a tip at 4 or 5 stars, and rate 1-5 stars. A pickup not reached in
+  time cancels; out of the car 10 s with a passenger, they walk off at 1 star. Pressed with a passenger aboard, it asks
+  again before going offline; Shift-U goes offline at once. Totals are kept (`rideStats`). The mood numbers are first
+  guesses, not yet tuned in play.
 - **Badge and map**: there is no title badge any more: the top left is where the player is (`#hud-location`); the GitHub link (https://github.com/mrubens/go-to-ann-arbor, `openRepo` in Sources/Native.swift) is no longer on screen.
   Mr.doob's credit is in the app's
   About window and info (credits.json), not on the map (the person didn't want it there). The game starts with no GPS route; Teleport sets one and

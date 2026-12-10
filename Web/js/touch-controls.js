@@ -29,6 +29,8 @@ class TouchControls {
     this.onSiren = null; // (main.js) lights and siren on or off, shown only in a cruiser or the ambulance (setSiren)
     this.siren = this.root?.querySelector('[data-touch-tap="siren"]') ?? null;
     this.sirenCan = false;
+    this.onRides = null; // (main.js) A2 Rides (ride-share.js): online, an offer taken, offline; shown only in a car
+    this.rides = this.root?.querySelector('[data-touch-tap="rides"]') ?? null;
     this.onTow = null; // (main.js) what's towed let go or taken on, shown when there's something to do (setTow)
     this.onTowHold = null; // (main.js) the tow button held down, or let go
     this.tow = this.root?.querySelector('[data-touch-tap="tow"]') ?? null;
@@ -100,6 +102,13 @@ class TouchControls {
       this.onSiren?.();
     });
 
+    this.rides?.addEventListener('pointerdown', (event) => {
+      if (!this.canInteract() || this.rides.hidden || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.onRides?.();
+    });
+
     this.tow?.addEventListener('pointerdown', (event) => {
       if (!this.canInteract() || this.tow.hidden || event.button !== 0) return;
       event.preventDefault();
@@ -165,6 +174,7 @@ class TouchControls {
       this.setGetOutWords(mode === 'person' ? 'Get in' : 'Get out');
     }
     if (this.horn) this.horn.hidden = mode !== 'car';
+    if (this.rides) this.rides.hidden = mode !== 'car';
     this.mode = mode;
     if (this.siren) this.siren.hidden = mode !== 'car' || !this.sirenCan;
     if (this.tow) this.tow.hidden = mode !== 'car' || !this.towWords;

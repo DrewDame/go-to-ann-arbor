@@ -2209,4 +2209,4 @@ live.accept((next, { changed }) => {
   }
 });
 
-export { CityMapSystem };
+export { CityMapSystem, findRoute };

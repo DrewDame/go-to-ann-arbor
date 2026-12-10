@@ -225,6 +225,8 @@ class GamepadControls {
     const menu = edge(8) && !this.viewIsSplit, horn = edge(1), clear = edge(3);
     // the pad's up: a cruiser's or the ambulance's lights and siren (main.js toggleSiren)
     const siren = edge(12);
+    // the pad's down in a car: A2 Rides (ride-share.js), online, an offer taken, offline
+    const rides = edge(13);
     const menuEdges = Array.from({ length: BUTTON_COUNT }, (_, i) => edge(i));
     this.previousButtons = pressed;
 
@@ -287,6 +289,7 @@ class GamepadControls {
     if (horn) this.callbacks.onHorn?.();
     if (siren) this.callbacks.onSiren?.();
     if (radio) this.callbacks.onRadio?.(radio);
+    if (rides && this.controller.activeMode === 'car') this.callbacks.onRides?.();
 
     const mode = this.controller.activeMode;
     const driving = mode === 'car' || mode === 'cyclist';
